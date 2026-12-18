@@ -19,7 +19,7 @@ Handoff for anyone helping, as of 18 December 2026.
 
 ## What the project is
 
-Silent Hill 3 (the 2003 PC version) in VR, alone on a Meta Quest and on PC VR headsets, using the player's own copy of the
+Silent Hill 3 (the 2003 PC version) in VR, standalone on a Meta Quest and on PC VR headsets, using the player's own copy of the
 game. The game's own code is recompiled to C (from the sh3-nx project), and a VR layer in C++ sits on top. First person with
 hands, full arms, real reloading, holsters, two-handed weapons and melee.
 
@@ -95,7 +95,7 @@ and the shotgun's pump afterwards, as they use the same code.
 
 | Issue | State |
 |---|---|
-| 1. Buttons stop working after grabbing ammo or reloading | Worked on in 0.1.11, 0.1.12 and 0.1.18. A second player wrote "constantly, every fight" a few hours before 0.1.18 came out. Nobody has confirmed it is gone |
+| 1. Buttons stop working after grabbing ammo or reloading | Worked on in 0.1.11, 0.1.12 and 0.1.18. A second player wrote that it happens in every fight, two hours before 0.1.18 came out. Nobody has confirmed it is gone |
 | 2. Stuck on the ladder in Happy Burger | Ladders were fixed in 0.1.12. A second player reported it the day after, without saying which version. Needs a try on 0.1.18 |
 | 3. An option for flat (2D) cutscenes | Added in 0.1.12 as "2D cutscenes". Not confirmed by the player |
 | 4. Doors and items stop working in fights, magazines hard to grab, weak melee, the dot is off, wants a PC version | All answered in 0.1.18, but the dot is still reported off (item 8). Not confirmed by the player |
@@ -118,6 +118,21 @@ These stand alone and do not touch code someone else is in the middle of:
 
 **Ask before taking** items 2, 4, 6, 7, 13 and 14. They are in the grip and arm code, which is half changed right now and easy
 to break.
+
+## Sending your work
+
+1. Fork the repo on GitHub. Clone your fork on the `dev` branch and make a branch for your item, such as
+   `item-11-empty-gun`.
+2. Open a **draft** pull request into `dev` early, so we know the item is taken.
+3. Change only the lines the item needs. One item per pull request. Save files with LF line endings: `git diff --stat`
+   should show a few changed lines, not the whole file.
+4. Run `bash tools/check_syntax.sh <folder holding SDL2/SDL.h>` if you can. GitHub runs the same check on every pull
+   request.
+5. Fill in the form: what changed, how you tried it, and what you did not try. Then mark it ready.
+6. If GitHub shows a conflict, merge our `dev` into your branch and push again.
+
+Leave version numbers, release notes and `third_party` alone. Never include game files, `src/recomp/gen`, APKs, keys, or a
+player's name or log.
 
 ## Rules that matter most
 
