@@ -11,6 +11,7 @@ permissions:
 jobs:
   check:
     runs-on: windows-latest
+    timeout-minutes: 10
     defaults:
       run:
         shell: bash
@@ -28,7 +29,7 @@ jobs:
           exit $bad
       - name: SDL2's headers
         run: |
-          curl -fsSL -o sdl.zip https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-VC.zip
+          curl -fsSL --connect-timeout 15 --max-time 60 --retry 5 --retry-all-errors -o sdl.zip https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-VC.zip
           echo "af347939395a58b365846aaea27391e69f9ec9d4dd650d6ac40802159b418a6e  sdl.zip" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/sdl" && 7z x -y -o"$RUNNER_TEMP/sdl" sdl.zip > /dev/null
           mv "$RUNNER_TEMP/sdl/SDL2-2.32.10/include" "$RUNNER_TEMP/sdl/SDL2"
