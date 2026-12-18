@@ -51,9 +51,10 @@ class Options {
     /** 4 from 0.1.4 (Smoother frames on); 5 from 0.1.5 (Smoother frames off, Render resolution 1.0x, ghost hands and
      *  Heather's shadow off):
      *  Config.newDefaults puts each version's changes in once, as sh3vr.cpp load_options does. */
-    static final int DEFAULTS_VERSION = 8;  // 6 from 0.1.6: every Performance option at its default once (owner 121);
+    static final int DEFAULTS_VERSION = 9;  // 6 from 0.1.6: every Performance option at its default once (owner 121);
                                            // 7 from 0.1.13: Hold weapons anywhere on once (the owner's new default);
-                                           // 8 from 0.1.15: Two-hand grip spot off Adjust, saved spots cleared once
+                                           // 8 from 0.1.15: Two-hand grip spot off Adjust, saved spots cleared once;
+                                           // 9 from 0.1.19: a Quest 2 at the old 120 Hz and Medium to 72 Hz and High
     /** 0.1.5 (the owner's 0.1.4 report: "keep appsw off by default going forward"): Smoother frames (AppSW) off to start
      *  (sh3vr_internal.h space_warp the same); 0.1.4 had it on at 120 Hz, which the game could not feed. */
     static final boolean SPACE_WARP_ON = false;
@@ -61,7 +62,9 @@ class Options {
      *  default you would see works best for this build") and owner 121 for 0.1.6 ("BEST defaults for BEST
      *  performance"): the headset redraws your head's turns 120 times a second, and a frame the game is late with is
      *  held 8.3 ms more, not 13.9 as at 72 Hz. */
-    static final String REFRESH_DEFAULT = "120";
+    static final String REFRESH_DEFAULT;
+    /** Foveated rendering to start: Medium (2); High (3) on a Quest 2. */
+    static final int FOVEATION_DEFAULT;
     static final String[] DEFAULTS_0_1_3 = {"sharpen", "film_grain", "drifting_fog", "brightness", "contrast",
         "saturation", "dark_edges", "smooth_edges", "turn", "vignette"};
 
@@ -69,6 +72,14 @@ class Options {
      *  1.5x; 0.1.5 (owner 97: "set default resolution back to 100% for this release") starts every headset at 1.0x, and
      *  Config.newDefaults moves a Quest 3's saved 1.5x (the old default) to 1.0x once (sh3vr.cpp the same). */
     static final boolean STRONG_QUEST = "eureka".equals(Build.DEVICE) || "panther".equals(Build.DEVICE);
+    /** 0.1.19 (a player: "I tried it on standalone quest 2 and it was choppy"): a Quest 2 (Android's device name
+     *  hollywood) starts at 72 Hz with Foveated rendering High, since at 120 Hz it cannot draw every frame in time;
+     *  Config.newDefaults moves a Quest 2's saved 120 Hz and Medium (the old defaults) once (sh3vr.cpp the same). */
+    static final boolean QUEST_2 = "hollywood".equals(Build.DEVICE);
+    static {
+        REFRESH_DEFAULT = QUEST_2 ? "72" : "120";
+        FOVEATION_DEFAULT = QUEST_2 ? 3 : 2;
+    }
 
     private static Option sw(String key, String label, String page, boolean on, String help) {
         return new Option(VR_INI, key, label, page, Kind.SWITCH, new String[] {"On", "Off"}, new String[] {"1", "0"},
@@ -119,15 +130,18 @@ class Options {
         new Option(VR_INI, "refresh_hz", "Refresh rate", PERFORMANCE, Kind.CHOICE,
             new String[] {"72 Hz", "80 Hz", "90 Hz", "120 Hz"}, new String[] {"72", "80", "90", "120"}, 0, 0, 0, "",
             REFRESH_DEFAULT, true, "120 Hz (the default) is the smoothest: the headset redraws your head's turns 120 "
-            + "times a second, and a frame the game is late with waits the least. Lower rates use less power."),
+            + "times a second, and a frame the game is late with waits the least. Lower rates use less power. A Quest 2 "
+            + "starts at 72 Hz: it cannot keep up with 120."),
         number("resolution", "Render resolution", PERFORMANCE, 0.6f, 1.5f, 0.05f, "x", 1.0f,
             "1.0 is the headset's own resolution. Lower is faster, higher is sharper (a Quest 3 or 3S has room for "
             + "more). Dynamic resolution keeps the game smooth either way."),
         sw("dynamic_resolution", "Dynamic resolution", PERFORMANCE, true,
             "When the headset starts falling behind, the game's 3D picture is drawn a little smaller until it keeps up "
             + "again, so frames are not dropped. Menus and text stay sharp."),
-        choice("foveation", "Foveated rendering", PERFORMANCE, new String[] {"Off", "Low", "Medium", "High", "Highest"}, 2,
-            "Draws the edges of the view with fewer pixels. Medium is hard to notice and saves GPU time."),
+        choice("foveation", "Foveated rendering", PERFORMANCE, new String[] {"Off", "Low", "Medium", "High", "Highest"},
+            FOVEATION_DEFAULT,
+            "Draws the edges of the view with fewer pixels. Medium is hard to notice and saves GPU time. A Quest 2 "
+            + "starts at High."),
         sw("boost", "CPU and GPU boost", PERFORMANCE, true, "Runs the headset's processors faster while the game plays."),
         choice("sharpen", "Sharpening", PERFORMANCE, new String[] {"Off", "Normal", "Strong"}, 0,
             "The headset's sharpening of the picture. Off: the picture as drawn, no shimmer on edges."),
@@ -164,6 +178,10 @@ class Options {
             "Shown: look down and see her."),
         sw("arms_follow", "Heather's arms follow your hands", VIEW, true,
             "Her own arms reach to where your hands are, in first person."),
+        // 0.1.19 (a player's report)
+        sw("arms_long", "Arms as long as yours", VIEW, true,
+            "Her arms are made as long as yours for your height (up to a fifth longer), so when you reach out her hands "
+            + "and your weapon stay with your hands. Off: her own arms' length, and her hand stops where her arm ends."),
         sw("body_fade", "Fade body near your eyes", VIEW, true,
             "Only what of her comes right up to your eyes fades; looking down shows her whole body."),
         sw("hide_arms_near", "Hide arms near your eyes", VIEW, false,
@@ -231,6 +249,10 @@ class Options {
             "Off: you aim. On: the game's own lock-on, as in third person."),
         sw("two_hand", "Two-hand grips", HANDS, true,
             "The other hand on a long weapon's foregrip steadies and aims it."),
+        // 0.1.19 (a player's report)
+        sw("two_hand_keep", "Keep two-hand grip until you let go", HANDS, false,
+            "On: your other hand stays on the weapon's two-hand grip for as long as you squeeze its grip, however far "
+            + "your hands come apart. Off: it lets go by itself when your hands come too far apart."),
         // 0.1.8 (owner message 146)
         sw("grip_anywhere", "Hold weapons anywhere", HANDS, true,
             "On: your other hand takes hold of the weapon wherever you grip it (the barrel, the shaft), wrapped round "
@@ -288,6 +310,11 @@ class Options {
             "With the magazine dropped, squeeze your other hand's grip anywhere off the gun for a new one (or the "
             + "battery); the ammo pouch on your belt and over your shoulder still work. Not on a door or an item your "
             + "hand is on."),
+        // 0.1.19 (a player's report)
+        sw("jerky_pocket", "Beef jerky at your back hip", HANDS, true,
+            "With beef jerky in the inventory, reach behind your other hand's hip (the left one; the right one when "
+            + "left-handed) and squeeze the grip to take a piece. Let go of it and Heather drops it at her feet, as "
+            + "using it from the inventory does."),
         number("ammo_pouch_radius_cm", "Ammo pouch radius", HANDS, 6f, 30f, 1f, "cm", 14f,
             "How near your hand has to come to the ammo pouch at the front of your belt, or the one over your "
             + "shoulder, to take a magazine, shells or a battery."),
@@ -310,7 +337,11 @@ class Options {
         sw("haptic_surfaces", "Vibration on walls and floors", VIBRATION, true,
             "A hand on a wall, a door or the floor buzzes, harder the harder you press."),
         choice("haptic_extra", "Extra vibration", VIBRATION, new String[] {"Off", "Pickups", "The whole world"}, 2,
-            "Pickups: taking items and opening doors. The whole world: also footsteps, landings, falls and the radio."),
+            "Pickups: taking items and opening doors. The whole world: also landings, falls, the radio and the game's "
+            + "own rumble."),
+        // 0.1.19 (a player: "the constant vibration from just walking around is battery draining and distracting")
+        sw("haptic_steps", "Vibration on footsteps", VIBRATION, false,
+            "A light buzz with each of Heather's steps (with Extra vibration on The whole world)."),
         sw("haptic_weapon_change", "Buzz on weapon change", VIBRATION, true, ""),
         sw("heartbeat", "Heartbeat at low health", VIBRATION, true, ""),
         sw("damage_pulse", "Damage pulse", VIBRATION, true, ""),

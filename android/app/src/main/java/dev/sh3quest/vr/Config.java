@@ -143,6 +143,17 @@ final class Config extends Options {
             // weapon's saved two-hand grip spot cleared) and sets back to As saved (sh3vr.cpp load_options the same).
             vr.put("grip_spot", "3");
         }
+        if (version < 9 && QUEST_2) {
+            // 0.1.19 (a player: "standalone quest 2 ... was choppy"): a Quest 2 still at the old defaults (120 Hz, Medium
+            // foveation) gets its own once, 72 Hz and High; a rate or foveation the player chose stays (sh3vr.cpp
+            // load_options the same).
+            if (Math.abs(number(vr.get("refresh_hz"), 0f) - 120f) < 0.5f) {
+                vr.put("refresh_hz", REFRESH_DEFAULT);
+            }
+            if ("2".equals(vr.get("foveation") == null ? null : vr.get("foveation").trim())) {
+                vr.put("foveation", Integer.toString(FOVEATION_DEFAULT));
+            }
+        }
         try {
             writeVr();
         } catch (IOException e) {

@@ -1589,6 +1589,9 @@ Vec3 hand_used_world;
 // trigger turns the light on and off); letting go puts it back on her chest.
 int light_hand = -1;
 bool light_trigger_down = false;
+// 0.1.19: a hand holding the flashlight (or, once LIST-0.1.19 item 6 is coded, a piece of beef jerky): it takes no
+// weapon's second grip (update_two_hand)
+bool hand_holds_thing(int h) { return h >= 0 && light_hand == h; }
 // LIST 45, "Take items with your hand": the spot a closing hand asked the game's action at (world), for the frames the
 // action button is held for it (sh3.c's action check 0x4B9940 tests the event regions there, not in front of her).
 struct {
@@ -2553,9 +2556,11 @@ void update_two_hand() {
                reset ? "written" : "unchanged", saved ? "" : "; sh3vr.ini could not be saved");
         if (!all && reset) rt_log("VR: the reset weapon: %s", weapon_name(game.weapon));
     }
-    // A magazine or shell in the off hand, or the slide in it (LIST 46): not on the foregrip.
+    // A magazine or shell in the off hand, or the slide in it (LIST 46): not on the foregrip. 0.1.19 (a player's log: the
+    // left hand's one press took the flashlight off her chest AND the steel pipe's second grip, three times out of three):
+    // nor the flashlight or a piece of beef jerky in it (update_holsters takes the nearer of the two at the press).
     if (!opt.two_hand || !w || !in_hand || !o.valid || !hands[mh].valid || view_mode != ViewMode::kFirstPerson ||
-        g < 0.5f || reload_owns_hand(oh) || (wf_one_hand.placed && !wf_one_hand.hold->second)) {
+        g < 0.5f || reload_owns_hand(oh) || hand_holds_thing(oh) || (wf_one_hand.placed && !wf_one_hand.hold->second)) {
         if (o.on_foregrip) {
             buzz(oh, 0.15f, 0.02f);
             // session 13 (vr190: the submachine gun's left hand open beside it at the picture): why the hold ended
@@ -2654,6 +2659,20 @@ void update_two_hand() {
         away = length(o.grip.position - spot);
     }
     on = away < limit;
+    // 0.1.19 (a player: "a toggle to disable the auto left hand release when the left hand gets too far from the weapon
+    // while two handing ... never let go of the weapon until i deliberately release the grip"; their log: the handgun's
+    // second grip left 0.35 m out, over its 0.30): "Keep two-hand grip until you let go" (off to start): once taken, the
+    // grip held keeps it however far the hands come apart (the grip let go, a reload, the weapon put away and the rest
+    // above still end it)
+    if (!on && o.on_foregrip && opt.two_hand_keep) {
+        on = true;
+        static int told = 0;
+        if (told < 20 && away > limit + 0.05f) {
+            told++;
+            rt_log("VR: frame %d: the %s hand kept %s's second grip %.2f m out (over %.2f; Keep two-hand grip until you "
+                   "let go)", rt_frame, oh == kLeft ? "left" : "right", weapon_name(game.weapon), away, limit);
+        }
+    }
     // Session 57 (build 388's vr1295 frame 8478 and build 389's vr1301 frame 8481: the submachine gun drawn while the
     // other hand held the shotgun's pump, and its second grip taken in the gun's first frame or two in her main hand,
     // her main hand's fingers still closing round its grip from the shotgun's: her other hand on the new grip read 15.3

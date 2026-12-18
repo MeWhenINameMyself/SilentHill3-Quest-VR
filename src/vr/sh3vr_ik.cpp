@@ -3305,7 +3305,9 @@ void arm_to(Bone* B, int h, const Pose& pose, const float curl[5], bool ghost) {
 }
 
 void footstep(int side, float strength) {
-    if (opt.haptic_extra < 2) return;
+    // 0.1.19 (a player: "the constant vibration from just walking around is battery draining and distracting"): its own
+    // switch, "Vibration on footsteps", off to start
+    if (opt.haptic_extra < 2 || !opt.haptic_steps) return;
     buzz(side, strength, 0.03f, 70.0f);
 }
 

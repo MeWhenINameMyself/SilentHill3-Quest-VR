@@ -80,6 +80,10 @@ struct Options {
     bool room_walk = true;       // walking in the room moves Heather
     int body = 0;                // Heather's body in first person: 0 shown (her head hidden), 1 hidden (hands only)
     bool arms_follow = true;     // LIST 19: her arms reach the controllers (IK on her own bones), her own hands at the ends
+    bool arms_long = true;       // 0.1.19 (a player: "the IK arms don't stretch/follow body so the gun is in the wrong spot
+                                 // all the time when reaching out"): her upper arms and forearms as long as the player's
+                                 // (the player's height against hers, 1.0 to 1.2 times), so a tall player's reach is hers
+                                 // (sh3vr_ik.cpp arm_scale)
     // 0.1.12 (owner 217: "Add debug visualization for IK targets, joint constraints, grip anchors, and elbow positions so
     // problems can be objectively diagnosed"): the grip debug lines over the eyes' pictures in the headset (the PC rig's
     // SH3_GRIP_DEBUG view); off to start, a testing view
@@ -128,6 +132,10 @@ struct Options {
     bool laser = true;           // the guide dot
     bool auto_aim_first_person = false;
     bool two_hand = true;
+    bool two_hand_keep = false;  // 0.1.19 (a player: "a toggle to disable the auto left hand release when too far from the
+                                 // weapon ... never let go until i deliberately release the grip"): the other hand stays
+                                 // on the second grip while its grip is held, however far the hands come apart; off to
+                                 // start (sh3vr_combat.cpp update_two_hand)
     int grip_spot = 0;           // 0.1.7 (owner message 124): the two-hand grip spot: 0 as saved, 1 adjust (taking hold
                                  // sets it), 2 the weapon in the hand reset, 3 every weapon reset (then 0 again;
                                  // sh3vr_combat.cpp update_two_hand)
@@ -165,6 +173,9 @@ struct Options {
     bool manual_reload = true;   // LIST 46: guns reloaded with the hands (sh3vr_reload.cpp)
     bool mag_shoulder = true;    // 0.1.18 (owner: "grab from waist and shoulder for mags, left/right shoulder
                                  // accordingly. this will be the default"): an ammo pocket over the off hand's shoulder
+    bool jerky_pocket = true;    // 0.1.19 (a player: "A way to grab jerky and drop it, e.g. from the left buttcheek"): with
+                                 // beef jerky held, the off hand closing at its back hip takes one; let go, it is used
+                                 // as the inventory's Use does (on the ground at her feet; sh3vr_combat.cpp)
     bool mag_anywhere = false;   // 0.1.18 (issue 4: "the ability to grab anywhere after ejecting a mag"): with the
                                  // magazine out, the off hand closing anywhere off the gun takes a new one; off to start
                                  // (owner: "grab anywhere a toggle still if wanted")
@@ -184,7 +195,10 @@ struct Options {
     bool heartbeat = true;
     bool damage_pulse = true;
     bool haptic_surfaces = true; // walls and floors under the hands, harder the harder a hand presses
-    int haptic_extra = 2;        // 0 off, 1 pickups (and doors), 2 the whole world (steps, landings, knock-downs...)
+    int haptic_extra = 2;        // 0 off, 1 pickups (and doors), 2 the whole world (landings, knock-downs...)
+    bool haptic_steps = false;   // 0.1.19 (a player: "the constant vibration from just walking around is battery draining
+                                 // and distracting"): a buzz with each of her steps (with "Extra vibration" on The whole
+                                 // world); off to start
     bool haptic_weapon_change = true;
 };
 extern Options opt;

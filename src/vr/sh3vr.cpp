@@ -94,6 +94,7 @@ const OptionRow kRows[] = {
     SW(room_walk, "Walking in the room moves Heather", "View", false),
     CH(body, "Heather's body in first person", "View", kBody, false),
     SW(arms_follow, "Heather's arms follow your hands", "View", false),
+    SW(arms_long, "Arms as long as yours", "View", false),  // 0.1.19 (a player's report), on
     SW(body_fade, "Fade body near your eyes", "View", false),
     SW(hide_arms_near, "Hide arms near your eyes", "View", false),
     SW(spatial_sound, "Spatial sound", "View", false),
@@ -135,6 +136,7 @@ const OptionRow kRows[] = {
     SW(laser, "Guide dot", "Hands and weapons", false),
     SW(auto_aim_first_person, "Game's auto-aim in first person", "Hands and weapons", false),
     SW(two_hand, "Two-hand grips", "Hands and weapons", false),
+    SW(two_hand_keep, "Keep two-hand grip until you let go", "Hands and weapons", false),  // 0.1.19, off to start
     CH(grip_spot, "Two-hand grip spot", "Hands and weapons", kGripSpot, false),  // 0.1.7 (owner message 124)
     SW(grip_anywhere, "Hold weapons anywhere", "Hands and weapons", false),  // 0.1.8 (owner message 146)
     SW(physical_melee, "Physical melee", "Hands and weapons", false),
@@ -158,6 +160,7 @@ const OptionRow kRows[] = {
     SW(manual_reload, "Manual reload", "Hands and weapons", false),
     SW(mag_shoulder, "Magazines over your shoulder", "Hands and weapons", false),  // 0.1.18 (owner), on
     SW(mag_anywhere, "Grab magazines anywhere", "Hands and weapons", false),  // 0.1.18 (issue 4), off
+    SW(jerky_pocket, "Beef jerky at your back hip", "Hands and weapons", false),  // 0.1.19, on
     NU(ammo_pouch_radius_cm, "Ammo pouch radius", "Hands and weapons", 6.0f, 30.0f, 1.0f, "cm", false),  // owner 122
     SW(hand_sounds, "Hand sounds", "Hands and weapons", false),
     SW(blocking, "Block with your weapon or arms", "Hands and weapons", false),
@@ -168,6 +171,7 @@ const OptionRow kRows[] = {
     NU(haptics_strength, "Vibration strength", "Vibration", 10.0f, 100.0f, 10.0f, "%", false),
     SW(haptic_surfaces, "Vibration on walls and floors", "Vibration", false),
     CH(haptic_extra, "Extra vibration", "Vibration", kExtraVibration, false),
+    SW(haptic_steps, "Vibration on footsteps", "Vibration", false),  // 0.1.19 (a player's report), off to start
     SW(haptic_weapon_change, "Buzz on weapon change", "Vibration", false),
     SW(heartbeat, "Heartbeat at low health", "Vibration", false),
     SW(damage_pulse, "Damage pulse", "Vibration", false),
@@ -275,13 +279,27 @@ void option_step(const OptionRow& r, int dir) {
 // Dynamic resolution still on. strong_quest tells load_options' 0.1.5 fold whose saved 1.5x was the old default.
 // sh3vr.ini's own value, when there is one, stands.
 static bool strong_quest = false;
+// 0.1.19 (a player: "I tried it on standalone quest 2 and it was choppy and couldn't handle the game well"): a Quest 2
+// (hollywood, the XR2 Gen 1) starts at 72 Hz with Foveated rendering High: at 120 Hz the game's frame and the eyes'
+// pictures must be ready every 8.3 ms, which the Quest 2 cannot do, so frames were dropped; at 72 Hz it has 13.9 ms and
+// draws fewer pixels at the edges. sh3vr.ini's own values, when there are, stand (defaults 9 moves the old defaults
+// once, load_options); the launcher's Options.QUEST_2 does the same.
+static bool quest_2 = false;
+void device_tune(Options& o) {
+    if (!quest_2) return;
+    o.refresh_hz = 72.0f;
+    o.foveation = 3;
+}
 void device_defaults() {
 #if defined(__ANDROID__)
     char device[PROP_VALUE_MAX] = {};
     __system_property_get("ro.product.device", device);
     strong_quest = !std::strcmp(device, "eureka") || !std::strcmp(device, "panther");
-    rt_log("VR: the headset's device %s%s: Render resolution %.2fx to start", device[0] ? device : "(unknown)",
-           strong_quest ? " (a Quest 3 or 3S)" : "", opt.resolution);
+    quest_2 = !std::strcmp(device, "hollywood");
+    device_tune(opt);
+    rt_log("VR: the headset's device %s%s: Render resolution %.2fx, %.0f Hz and foveation %d to start",
+           device[0] ? device : "(unknown)", strong_quest ? " (a Quest 3 or 3S)" : quest_2 ? " (a Quest 2)" : "",
+           opt.resolution, opt.refresh_hz, opt.foveation);
 #endif
 }
 
@@ -289,8 +307,9 @@ void device_defaults() {
 // 0.1.4 (Smoother frames on to start, now that the motion is drawn), 5 from 0.1.5 (Smoother frames off, Render
 // resolution 1.0x on every headset, the ghost hands and Heather's shadow off), 6 from 0.1.6 (every Performance option
 // put back to its default once: owner 121), 7 from 0.1.13 (Hold weapons anywhere on once: the owner's new default), 8
-// from 0.1.15 (Two-hand grip spot off Adjust and every weapon's saved two-hand grip spot cleared once: owner 261).
-constexpr int kDefaultsVersion = 8;
+// from 0.1.15 (Two-hand grip spot off Adjust and every weapon's saved two-hand grip spot cleared once: owner 261), 9 from
+// 0.1.19 (a Quest 2 still at the old 120 Hz and Medium foveation moved to 72 Hz and High once: device_tune).
+constexpr int kDefaultsVersion = 9;
 
 void load_options() {
     device_defaults();
@@ -395,8 +414,9 @@ void load_options() {
         // ... BEST defaults for BEST performance"): every option on the Performance page goes back to its default once,
         // whatever was saved: 120 Hz, Render resolution 1.0x, Dynamic resolution on, Smoother frames (AppSW) off,
         // Foveated rendering Medium, CPU and GPU boost on, Sharpening off, Show performance off. The player can change
-        // them again afterwards (the launcher's Config.newDefaults does the same).
-        const Options d{};
+        // them again afterwards (the launcher's Config.newDefaults does the same). 0.1.19: a Quest 2's own (device_tune).
+        Options d{};
+        device_tune(d);
         char changed[512] = "";
         size_t used = 0;
         for (int i = 0; i < n; i++) {
@@ -440,6 +460,26 @@ void load_options() {
         const bool saved = save_options();
         rt_log("VR: sh3vr.ini from before 0.1.15 (defaults %d): Two-hand grip spot was %s; every weapon's two-hand grip "
                "spot cleared once, then As saved%s", defaults, kGripSpot[std::clamp(had, 0, 3)],
+               saved ? "" : "; the file could not be saved");
+    }
+    if (defaults < 9 && quest_2) {
+        // 0.1.19 (a player: "standalone quest 2 ... was choppy"): a Quest 2 still at the old defaults (120 Hz, Medium
+        // foveation) gets its own once (device_tune); a rate or foveation the player chose stays. The launcher's
+        // Config.newDefaults does the same.
+        const float had_hz = opt.refresh_hz;
+        const int had_fov = opt.foveation;
+        const Options old{};
+        Options d{};
+        device_tune(d);
+        if (std::fabs(opt.refresh_hz - old.refresh_hz) < 0.5f) opt.refresh_hz = d.refresh_hz;
+        if (opt.foveation == old.foveation) opt.foveation = d.foveation;
+        const bool saved = save_options();
+        rt_log("VR: sh3vr.ini from before 0.1.19 (defaults %d) on a Quest 2: %.0f Hz (was %.0f), foveation %d (was %d), "
+               "once%s", defaults, opt.refresh_hz, had_hz, opt.foveation, had_fov,
+               saved ? "" : "; the file could not be saved");
+    } else if (defaults < 9) {
+        const bool saved = save_options();  // (the file says 9 from now on)
+        rt_log("VR: sh3vr.ini from before 0.1.19 (defaults %d): nothing to change on this headset%s", defaults,
                saved ? "" : "; the file could not be saved");
     }
 }
@@ -2281,7 +2321,8 @@ void show_guide_dot() {
 
 // LIST 49 (the owner: the health bar "on top of her wrist where her watch is", shown when looked at, fading): a 5 cm
 // bar across her watch's face on her left wrist (watch_place), shown while the watch's face turns to the eyes
-// (within 50 degrees) and the eyes look at it (within 35 degrees, nearer than 90 cm), fading in and out over about
+// (within 60 degrees; 50 to 0.1.18) and the eyes look at it (within 50 degrees, 35 to 0.1.18; nearer than 90 cm),
+// fading in and out over about
 // 0.15 s. Its fill is her health (the game's HP over its most); under half it pulses as the game's own Life Display
 // mark does (0x5F1C40: brightness (sin(t / P * pi / 20) + 1) / 2, t in ms, P 50, 25 or 10 under 50, 25 or 10
 // percent: one beat each 2 s, 1 s, 0.4 s). On with "Health bar on your wrist", in first person.
@@ -2292,6 +2333,7 @@ void show_guide_dot() {
 // degrees left and 16 up, 15 degrees wide (vr157: 15 left, 11 up, 0.26 m sat near the middle and small); back in first
 // person, the watch again. With the wrist's option off, first person is the normal HUD too.
 constexpr float kGaugeAhead = 1.3f, kGaugeLeft = 0.53f, kGaugeUp = 0.37f, kGaugeWide = 0.34f;
+constexpr float kWatchFaces = 0.5f, kWatchLook = 0.643f;  // 0.1.19: cos 60 and cos 50 (0.1.18's cos 50 and cos 35)
 void show_wrist_bar() {
     static float shown = 0.0f;
     static double clock_ms = 0.0;
@@ -2334,7 +2376,11 @@ void show_wrist_bar() {
         if (d > 0.05f) {
             const Vec3 gaze = rotate(fi.head.orientation, Vec3{0, 0, -1});
             faces = dot(z, to_eye * (1.0f / d)), look = dot(gaze, to_eye * (-1.0f / d));
-            looked = faces > 0.643f && look > 0.819f && d < 0.9f;  // cos 50, cos 35
+            // 0.1.19 (a player on 0.1.18: "My health and such on my wrist was gone even though the options was
+            // enabled"; their log: the watch faced the eyes in 269 of 1489 checks, the eyes within 35 degrees of it in 23,
+            // the bar up in 22: a glance down moves the eyes more than the head): within 60 degrees of facing the eyes
+            // and 50 of the head's way (0.1.18's 50 and 35), about five times as often for that player
+            looked = faces > kWatchFaces && look > kWatchLook && d < 0.9f;  // cos 60, cos 50
             // read left to right whichever way the arm lies: the bar's start toward the eyes' left
             if (dot(x, rotate(fi.head.orientation, Vec3{1, 0, 0})) < 0.0f) x = x * -1.0f;
             const Vec3 y = normalized(cross(z, x));
@@ -2369,7 +2415,7 @@ void show_wrist_bar() {
         told_at = rt_frame;
         rt_log("VR: frame %d: the wrist's bar: can %d (%s, option %d, Life Display %d, Life Gauge %d, at the top left "
                "%d, in play %d, stamina %.2f, Heather %d, health %.0f of %.0f, hand %d); the back of the wrist faces the "
-               "eyes %.2f (from 0.64), the eyes on it %.2f (from 0.82), %.2f m (to 0.9); shown %.2f",
+               "eyes %.2f (from 0.50), the eyes on it %.2f (from 0.64), %.2f m (to 0.9); shown %.2f",
                rt_frame, can ? 1 : 0, fp ? "first person" : "third person", opt.wrist_health ? 1 : 0, game.life_display,
                game.life_gauge, gauge ? 1 : 0, in_play() ? 1 : 0, game.stamina,
                game.player_valid, game.hp, game.hp_max, hands[h].valid ? 1 : 0, faces, look, d, shown);
