@@ -161,10 +161,12 @@ More in [0.1.7's release notes](docs/RELEASE-NOTES-0.1.7.md#which-copies-of-sile
 
 ## For developers
 
+- **Helping out? Start with [docs/START-HERE.md](docs/START-HERE.md) and [CONTRIBUTING.md](CONTRIBUTING.md).** Pull requests go
+  into the `dev` branch.
+
 - **The base for the other Silent Hill ports** (tag `port-base`): [docs/PORTING-BASE.md](docs/PORTING-BASE.md), what carries
   over as it is, what is this game's own, and the values tuned to be right.
 - The whole first release: [docs/LIST-0.1.0.md](docs/LIST-0.1.0.md). The game's addresses: [docs/GAME_FACTS.md](docs/GAME_FACTS.md).
-  The latest handoff: docs/HANDOFF-2026-12-04-SESSION58.md.
 - Recompile: `PY=<venv python> sh tools/regen.sh` (Git Bash; `--recomp-only` after changing src/game/sh3.c).
   It needs the unprotected exe (the SHA-1 above) in game/: the code is recompiled from it. tools/exe_ref.py (run by
   regen.sh) writes src/runtime/exe_ref.h (the build's data pages, sections and imports, for the loader) and

@@ -1,0 +1,36 @@
+# Every pull request: does the VR code still compile, and is there anything in it that must never be in the repo?
+# (The whole game cannot be built here: it needs a copy of Silent Hill 3, which is not ours to share.)
+name: Pull request check
+on:
+  pull_request:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Keep line endings as they are
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: No game files, keys, packages or Windows line endings
+        run: |
+          bad=0
+          files=$(git ls-files | grep -iE '\.(exe|dll|apk|jks|keystore|arc|afs|sfd|pdb|obj|zip|7z|rar)$|^(game|build|dist)/|^src/recomp/gen/|release\.properties$' || true)
+          [ -z "$files" ] || { echo "These must not be in the repo:"; echo "$files"; bad=1; }
+          crlf=$(git ls-files --eol -- src docs android/app/src/main/java README.md CONTRIBUTING.md ':(glob)tools/*' | grep -E '^i/(crlf|mixed)' || true)
+          [ -z "$crlf" ] || { echo "Windows (CRLF) line endings, please save as LF:"; echo "$crlf"; bad=1; }
+          exit $bad
+      - name: SDL2's headers
+        run: |
+          curl -fsSL -o sdl.zip https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-VC.zip
+          echo "af347939395a58b365846aaea27391e69f9ec9d4dd650d6ac40802159b418a6e  sdl.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/sdl" && unzip -q sdl.zip -d "$RUNNER_TEMP/sdl"
+          mv "$RUNNER_TEMP/sdl/SDL2-2.32.10/include" "$RUNNER_TEMP/sdl/SDL2"
+      - name: The VR code compiles
+        run: bash tools/check_syntax.sh "$RUNNER_TEMP/sdl"
